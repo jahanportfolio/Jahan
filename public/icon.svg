@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="96" fill="#08090B" />
+  <rect x="28" y="28" width="456" height="456" rx="74" stroke="#23262C" stroke-width="6" />
+  <!-- J -->
+  <path
+    d="M172 152H220V296C220 338 194 364 150 364C128 364 110 356 98 344L126 310C133 317 141 321 150 321C164 321 172 312 172 294V152Z"
+    fill="#F2F1ED"
+  />
+  <!-- A -->
+  <path
+    d="M298 152H346L412 360H362L348 312H294L280 360H232L298 152ZM306 272H336L321 218L306 272Z"
+    fill="#F2F1ED"
+  />
+  <!-- Accent Dot -->
+  <circle cx="404" cy="340" r="22" fill="#F28A24" />
+</svg>
