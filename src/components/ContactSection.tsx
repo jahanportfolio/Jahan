@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Mail, ArrowUpRight, CheckCircle2, AlertCircle, Send } from 'lucide-react';
 import { portfolioConfig } from '../data/portfolioConfig';
 import { MagneticButton } from './MagneticButton';
-import { WorkspaceSyncPanel } from './WorkspaceSyncPanel';
 
 interface ContactSectionProps {
   reducedMotion: boolean;
@@ -17,6 +16,7 @@ interface FormState {
   timeline: string;
   subject: string;
   message: string;
+  confirmed: boolean;
   companyWebsite: string;
 }
 
@@ -32,16 +32,16 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
     timeline: contact.inquiryTimelines[0],
     subject: '',
     message: '',
+    confirmed: false,
     companyWebsite: '',
   });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [refreshSyncTrigger, setRefreshSyncTrigger] = useState(0);
-  const [latestInquiryId, setLatestInquiryId] = useState<string | null>(null);
   const [status, setStatus] = useState<{
     type: 'success' | 'error';
     message: string;
     inquiryId?: string;
+    whatsappReplyUrl?: string;
   } | null>(null);
 
   const validateClient = (): Record<string, string> => {
@@ -57,6 +57,9 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
     }
     if (form.message.trim().length < 10) {
       errors.message = 'Please provide at least 10 characters about your idea or inquiry.';
+    }
+    if (!form.confirmed) {
+      errors.confirmed = 'Please tick the confirmation box below before sending.';
     }
     return errors;
   };
@@ -79,22 +82,35 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
     setFieldErrors({});
     setSubmitting(true);
 
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      category: form.category,
+      timeline: form.timeline,
+      subject: form.subject.trim(),
+      message: form.message.trim(),
+      confirmed: form.confirmed,
+      companyWebsite: form.companyWebsite,
+      formStartedAt,
+    };
+
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim(),
-          category: form.category,
-          timeline: form.timeline,
-          subject: form.subject.trim(),
-          message: form.message.trim(),
-          companyWebsite: form.companyWebsite,
-          formStartedAt,
-        }),
+        body: JSON.stringify(payload),
       });
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setStatus({
+          type: 'error',
+          message:
+            'Unable to reach the contact service right now. Please send directly via WhatsApp or email.',
+        });
+        return;
+      }
 
       const data = (await response.json()) as {
         ok?: boolean;
@@ -110,18 +126,24 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
         }
         setStatus({
           type: 'error',
-          message: data.error || 'Unable to submit your message right now. Please try emailing directly.',
+          message:
+            data.error ||
+            'Unable to submit your message right now. Please try WhatsApp or email directly.',
         });
         return;
       }
 
+      const whatsappSummary = encodeURIComponent(
+        `Hi Muhammad Jahangir Alam,\nCategory: ${payload.category}\nSubject: ${payload.subject}\nName: ${payload.name}\nEmail: ${payload.email}\nTimeline: ${payload.timeline}\n\n${payload.message}\n\nRef: ${data.inquiryId || 'Web Inquiry'}`
+      );
+
       setStatus({
         type: 'success',
-        message: data.message || 'Your message has been received.',
+        message: data.message || 'Your message has been sent directly to Muhammad Jahangir Alam.',
         inquiryId: data.inquiryId,
+        whatsappReplyUrl: `${contact.whatsappUrl}?text=${whatsappSummary}`,
       });
-      setLatestInquiryId(data.inquiryId || null);
-      setRefreshSyncTrigger((prev) => prev + 1);
+
       setForm({
         name: '',
         email: '',
@@ -130,12 +152,13 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
         timeline: contact.inquiryTimelines[0],
         subject: '',
         message: '',
+        confirmed: false,
         companyWebsite: '',
       });
     } catch {
       setStatus({
         type: 'error',
-        message: 'Network error while reaching the server. Please check your connection or email directly.',
+        message: 'Network error while reaching the server. Please check your connection or use WhatsApp directly.',
       });
     } finally {
       setSubmitting(false);
@@ -236,9 +259,10 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
 
           <div className="lg:col-span-7">
             <form
+              id="contact-form"
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 sm:p-10 space-y-5"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 sm:p-10 space-y-5"
             >
               <div className="sr-only" aria-hidden="true">
                 <label htmlFor="companyWebsite">Leave this field blank</label>
@@ -409,13 +433,32 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
                 )}
               </div>
 
+              <div>
+                <label className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    id="contact-confirm"
+                    name="confirmed"
+                    type="checkbox"
+                    checked={form.confirmed}
+                    onChange={(e) => setForm({ ...form, confirmed: e.target.checked })}
+                    className="mt-0.5 h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent)] shrink-0"
+                  />
+                  <span className="text-xs sm:text-sm text-[var(--text-secondary)] leading-snug">
+                    I confirm that my details and message are accurate and ready to send.
+                  </span>
+                </label>
+                {fieldErrors.confirmed && (
+                  <p className="mt-1.5 text-xs text-rose-500">{fieldErrors.confirmed}</p>
+                )}
+              </div>
+
               {status && (
                 <div
                   role="status"
                   aria-live="polite"
                   className={`p-4 rounded-lg border flex items-start gap-3 text-sm ${
                     status.type === 'success'
-                      ? 'bg-emerald-500/10 border-emerald-600/40 text-emerald-600 dark:text-emerald-300'
+                      ? 'bg-emerald-500/10 border-emerald-600/40 text-emerald-700 dark:text-emerald-300'
                       : 'bg-rose-500/10 border-rose-600/40 text-rose-600 dark:text-rose-300'
                   }`}
                 >
@@ -424,12 +467,33 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
                   ) : (
                     <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                   )}
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">{status.message}</p>
                     {status.inquiryId && (
                       <p className="mt-1 text-xs font-mono-tabular opacity-80">
                         Reference: {status.inquiryId}
                       </p>
+                    )}
+                    {status.whatsappReplyUrl && (
+                      <div className="mt-3">
+                        <a
+                          href={status.whatsappReplyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={onSoundClick}
+                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-emerald-600/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold transition-colors"
+                        >
+                          <img
+                            src={contact.whatsappIconUrl}
+                            alt=""
+                            aria-hidden="true"
+                            referrerPolicy="no-referrer"
+                            className="w-4 h-4 object-contain shrink-0"
+                          />
+                          <span>Also Send on WhatsApp</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -443,23 +507,16 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-md bg-[var(--accent)] text-[var(--accent-fg)] font-semibold text-sm tracking-wide uppercase hover:bg-[var(--accent-hover)] disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 min-h-[48px]"
                 >
                   <Send className="w-4 h-4" aria-hidden="true" />
-                  <span>{submitting ? 'Sending...' : 'Send Message'}</span>
+                  <span>{submitting ? 'Sending...' : 'Confirm & Send Message'}</span>
                 </MagneticButton>
 
                 <p className="text-xs text-[var(--text-dim)]">
-                  Validated, categorized &amp; Drive-sync ready.
+                  Direct, private &amp; encrypted inquiry delivery.
                 </p>
               </div>
             </form>
           </div>
         </div>
-
-        {/* Owner Google Drive & Sheets Lead Sync */}
-        <WorkspaceSyncPanel
-          onSoundClick={onSoundClick}
-          refreshTrigger={refreshSyncTrigger}
-          latestInquiryId={latestInquiryId}
-        />
       </div>
     </section>
   );

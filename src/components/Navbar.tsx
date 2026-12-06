@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { motion } from 'motion/react';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
 import { portfolioConfig } from '../data/portfolioConfig';
@@ -68,6 +68,19 @@ export function Navbar({ activeSection, theme, onChangeTheme, onSoundClick }: Na
     setMobileOpen(false);
   };
 
+  const handleLetsTalkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    onSoundClick();
+    setMobileOpen(false);
+    const formEl = document.getElementById('contact-form') || document.getElementById('contact');
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.setTimeout(() => {
+        document.getElementById('contact-name')?.focus({ preventScroll: true });
+      }, 450);
+    }
+  };
+
   const highlightedNav =
     hoveredNav ??
     (DESKTOP_LINKS.some((link) => link.id === activeSection) ? activeSection : 'hero');
@@ -84,7 +97,7 @@ export function Navbar({ activeSection, theme, onChangeTheme, onSoundClick }: Na
             : 'bg-transparent border-b border-transparent'
         }`}
       >
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-8 h-14 md:h-16 flex items-center justify-between gap-6">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-8 h-14 md:h-16 flex items-center justify-between gap-4 sm:gap-6">
           {/* Zone 1: Brand MJA Logo */}
           <motion.a
             href="#hero"
@@ -144,14 +157,14 @@ export function Navbar({ activeSection, theme, onChangeTheme, onSoundClick }: Na
             })}
           </nav>
 
-          {/* Zone 3: 1 primary action (plus mobile menu trigger on small screens) */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Zone 3: Let's Talk visible across mobile, tablet & desktop + mobile menu trigger */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <motion.a
-              href="#contact"
-              onClick={onSoundClick}
+              href="#contact-form"
+              onClick={handleLetsTalkClick}
               whileHover={{ y: -1 }}
               whileTap={{ scale: 0.98 }}
-              className="group hidden md:inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-wide uppercase bg-[var(--bg-surface)]/90 text-[var(--text-primary)] border border-[var(--border-strong)] hover:border-[var(--accent)] hover:text-[var(--accent)] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 shadow-sm"
+              className="group inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-semibold tracking-wide uppercase bg-[var(--bg-surface)]/95 text-[var(--text-primary)] border border-[var(--border-strong)] hover:border-[var(--accent)] hover:text-[var(--accent)] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 shadow-sm min-h-[38px] sm:min-h-[40px]"
             >
               <span>Let&apos;s Talk</span>
               <ArrowUpRight
@@ -168,7 +181,7 @@ export function Navbar({ activeSection, theme, onChangeTheme, onSoundClick }: Na
               }}
               aria-label="Open navigation menu"
               aria-expanded={mobileOpen}
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)] transition-colors"
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)] transition-colors"
             >
               <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
