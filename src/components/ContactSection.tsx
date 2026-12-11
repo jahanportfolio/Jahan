@@ -517,7 +517,7 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
                 </MagneticButton>
 
                 <p className="text-xs text-[var(--text-dim)]">
-                  Direct inquiry delivery to Muhammad Jahangir Alam&apos;s client sheet.
+                  Direct inquiry delivery to Muhammad Jahangir Alam.
                 </p>
               </div>
             </form>

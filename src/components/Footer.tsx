@@ -3,10 +3,9 @@ import { portfolioConfig } from '../data/portfolioConfig';
 
 interface FooterProps {
   onSoundClick: () => void;
-  onOpenOwnerConsole: () => void;
 }
 
-export function Footer({ onSoundClick, onOpenOwnerConsole }: FooterProps) {
+export function Footer({ onSoundClick }: FooterProps) {
   const { identity, contact, footer } = portfolioConfig;
   const currentYear = new Date().getFullYear();
 
@@ -93,19 +92,7 @@ export function Footer({ onSoundClick, onOpenOwnerConsole }: FooterProps) {
           <p>
             &copy; {currentYear} {identity.fullName}. All rights reserved.
           </p>
-          <div className="flex items-center gap-4">
-            <p>{identity.brandMessage}</p>
-            <button
-              type="button"
-              onClick={() => {
-                onSoundClick();
-                onOpenOwnerConsole();
-              }}
-              className="text-[11px] text-[var(--text-dim)]/75 hover:text-[var(--accent)] transition-colors"
-            >
-              Admin
-            </button>
-          </div>
+          <p>{identity.brandMessage}</p>
         </div>
       </div>
     </footer>

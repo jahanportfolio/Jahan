@@ -176,13 +176,7 @@ export default function App() {
           <ContactSection reducedMotion={reducedMotion} onSoundClick={handleSoundClick} />
         </main>
 
-        <Footer
-          onSoundClick={handleSoundClick}
-          onOpenOwnerConsole={() => {
-            window.location.hash = '#owner-drive';
-            setOwnerDriveOpen(true);
-          }}
-        />
+        <Footer onSoundClick={handleSoundClick} />
         <MobileBottomBar activeSection={activeSection} onSoundClick={handleSoundClick} />
         <FloatingWhatsApp reducedMotion={reducedMotion} onSoundClick={handleSoundClick} />
         <OfflineIndicator />
