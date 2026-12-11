@@ -12,6 +12,7 @@ export interface InquiryRecord {
   timeline: string;
   subject: string;
   message: string;
+  status?: string;
 }
 
 export const ALLOWED_CATEGORIES = new Set([
@@ -147,6 +148,40 @@ export function getSafeDataPaths() {
   }
 
   throw new Error('Unable to resolve writable data directory');
+}
+
+export function readStoredInquiries(): InquiryRecord[] {
+  try {
+    const { inquiriesFile } = getSafeDataPaths();
+    if (!fs.existsSync(inquiriesFile)) return [];
+    const raw = fs.readFileSync(inquiriesFile, 'utf8');
+    const results: InquiryRecord[] = [];
+    for (const line of raw.split('\n')) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      try {
+        const parsed = JSON.parse(trimmed) as Partial<InquiryRecord>;
+        if (parsed.id && parsed.name && parsed.email) {
+          results.push({
+            id: parsed.id,
+            receivedAt: parsed.receivedAt || new Date().toISOString(),
+            category: parsed.category || 'General Inquiry',
+            name: parsed.name,
+            email: parsed.email,
+            phone: parsed.phone || '',
+            timeline: parsed.timeline || 'To Be Discussed',
+            subject: parsed.subject || 'Inquiry',
+            message: parsed.message || '',
+          });
+        }
+      } catch {
+        // Ignore malformed JSONL line
+      }
+    }
+    return results;
+  } catch {
+    return [];
+  }
 }
 
 export interface ContactSubmissionResult {

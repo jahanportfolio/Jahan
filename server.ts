@@ -1,9 +1,18 @@
 import express, { type Request, type Response } from 'express';
 import http from 'http';
 import path from 'path';
-import { createServer as createViteServer } from 'vite';
 import 'dotenv/config';
-import { getClientIpFromHeaders, processContactSubmission } from './server/contactService';
+import {
+  getClientIpFromHeaders,
+  processContactSubmission,
+  readStoredInquiries,
+} from './server/contactService.ts';
+import {
+  buildInquiryWorkbookBuffer,
+  findDriveSpreadsheet,
+  syncInquiriesViaGoogleDrive,
+  verifyOwnerAccessToken,
+} from './server/googleDriveSync.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -32,7 +41,82 @@ async function startServer() {
     }
   });
 
+  app.get('/api/drive/status', async (req: Request, res: Response) => {
+    try {
+      const authResult = await verifyOwnerAccessToken(req.headers.authorization);
+      if (!authResult.ok) {
+        return res.status(authResult.status).json({ ok: false, error: authResult.error });
+      }
+      const inquiries = readStoredInquiries();
+      const driveFile = await findDriveSpreadsheet(authResult.owner.token);
+      return res.json({
+        ok: true,
+        ownerEmail: authResult.owner.email,
+        autoWebhookConfigured: Boolean(process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim()),
+        totalInquiries: inquiries.length,
+        driveFile,
+        recentInquiries: [...inquiries].reverse().slice(0, 15),
+      });
+    } catch (error) {
+      console.error('Drive status error:', error);
+      return res.status(500).json({
+        ok: false,
+        error: error instanceof Error ? error.message : 'Unable to check Google Drive status.',
+      });
+    }
+  });
+
+  app.get('/api/drive/export', async (req: Request, res: Response) => {
+    try {
+      const authResult = await verifyOwnerAccessToken(req.headers.authorization);
+      if (!authResult.ok) {
+        return res.status(authResult.status).json({ ok: false, error: authResult.error });
+      }
+      const inquiries = readStoredInquiries();
+      const buffer = await buildInquiryWorkbookBuffer(inquiries);
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="MJA-Client-Inquiries-Leads.xlsx"'
+      );
+      return res.send(buffer);
+    } catch (error) {
+      console.error('Drive export error:', error);
+      return res.status(500).json({
+        ok: false,
+        error: error instanceof Error ? error.message : 'Unable to export Excel workbook.',
+      });
+    }
+  });
+
+  app.post('/api/drive/sync', async (req: Request, res: Response) => {
+    try {
+      const authResult = await verifyOwnerAccessToken(req.headers.authorization);
+      if (!authResult.ok) {
+        return res.status(authResult.status).json({ ok: false, error: authResult.error });
+      }
+      const inquiries = readStoredInquiries();
+      const result = await syncInquiriesViaGoogleDrive(authResult.owner.token, inquiries);
+      return res.json({
+        ok: true,
+        driveFile: result.file,
+        totalRows: result.totalRows,
+        newlyAdded: result.newlyAdded,
+      });
+    } catch (error) {
+      console.error('Drive sync error:', error);
+      return res.status(500).json({
+        ok: false,
+        error: error instanceof Error ? error.message : 'Unable to sync Google Drive sheet.',
+      });
+    }
+  });
+
   if (!IS_PRODUCTION) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,

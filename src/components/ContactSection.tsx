@@ -95,6 +95,11 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
       formStartedAt,
     };
 
+    const whatsappSummary = encodeURIComponent(
+      `Hi Muhammad Jahangir Alam,\nCategory: ${payload.category}\nSubject: ${payload.subject}\nName: ${payload.name}\nEmail: ${payload.email}\nTimeline: ${payload.timeline}\n\n${payload.message}`
+    );
+    const whatsappFallbackLink = `${contact.whatsappUrl}?text=${whatsappSummary}`;
+
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
@@ -108,6 +113,7 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
           type: 'error',
           message:
             'Unable to reach the contact service right now. Please send directly via WhatsApp or email.',
+          whatsappReplyUrl: whatsappFallbackLink,
         });
         return;
       }
@@ -129,19 +135,18 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
           message:
             data.error ||
             'Unable to submit your message right now. Please try WhatsApp or email directly.',
+          whatsappReplyUrl: whatsappFallbackLink,
         });
         return;
       }
-
-      const whatsappSummary = encodeURIComponent(
-        `Hi Muhammad Jahangir Alam,\nCategory: ${payload.category}\nSubject: ${payload.subject}\nName: ${payload.name}\nEmail: ${payload.email}\nTimeline: ${payload.timeline}\n\n${payload.message}\n\nRef: ${data.inquiryId || 'Web Inquiry'}`
-      );
 
       setStatus({
         type: 'success',
         message: data.message || 'Your message has been sent directly to Muhammad Jahangir Alam.',
         inquiryId: data.inquiryId,
-        whatsappReplyUrl: `${contact.whatsappUrl}?text=${whatsappSummary}`,
+        whatsappReplyUrl: `${contact.whatsappUrl}?text=${encodeURIComponent(
+          `Hi Muhammad Jahangir Alam,\nCategory: ${payload.category}\nSubject: ${payload.subject}\nName: ${payload.name}\nEmail: ${payload.email}\nTimeline: ${payload.timeline}\n\n${payload.message}\n\nRef: ${data.inquiryId || 'Web Inquiry'}`
+        )}`,
       });
 
       setForm({
@@ -159,6 +164,7 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
       setStatus({
         type: 'error',
         message: 'Network error while reaching the server. Please check your connection or use WhatsApp directly.',
+        whatsappReplyUrl: whatsappFallbackLink,
       });
     } finally {
       setSubmitting(false);
@@ -511,7 +517,7 @@ export function ContactSection({ reducedMotion, onSoundClick }: ContactSectionPr
                 </MagneticButton>
 
                 <p className="text-xs text-[var(--text-dim)]">
-                  Direct, private &amp; encrypted inquiry delivery.
+                  Direct inquiry delivery to Muhammad Jahangir Alam&apos;s client sheet.
                 </p>
               </div>
             </form>

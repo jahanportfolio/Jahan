@@ -15,6 +15,7 @@ import { Footer } from './components/Footer';
 import { MobileBottomBar } from './components/MobileBottomBar';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { OwnerDriveModal } from './components/OwnerDriveModal';
 import { playSubtleTactileClick } from './utils/sound';
 import { THEME_OPTIONS, type ThemeShade } from './types/theme';
 
@@ -47,6 +48,26 @@ export default function App() {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
+  const [ownerDriveOpen, setOwnerDriveOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.hash === '#owner-drive' ||
+      new URLSearchParams(window.location.search).get('owner') === 'drive'
+    );
+  });
+
+  useEffect(() => {
+    const syncOwnerHash = () => {
+      if (
+        window.location.hash === '#owner-drive' ||
+        new URLSearchParams(window.location.search).get('owner') === 'drive'
+      ) {
+        setOwnerDriveOpen(true);
+      }
+    };
+    window.addEventListener('hashchange', syncOwnerHash);
+    return () => window.removeEventListener('hashchange', syncOwnerHash);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -155,10 +176,31 @@ export default function App() {
           <ContactSection reducedMotion={reducedMotion} onSoundClick={handleSoundClick} />
         </main>
 
-        <Footer onSoundClick={handleSoundClick} />
+        <Footer
+          onSoundClick={handleSoundClick}
+          onOpenOwnerConsole={() => {
+            window.location.hash = '#owner-drive';
+            setOwnerDriveOpen(true);
+          }}
+        />
         <MobileBottomBar activeSection={activeSection} onSoundClick={handleSoundClick} />
         <FloatingWhatsApp reducedMotion={reducedMotion} onSoundClick={handleSoundClick} />
         <OfflineIndicator />
+        {ownerDriveOpen && (
+          <OwnerDriveModal
+            onSoundClick={handleSoundClick}
+            onClose={() => {
+              setOwnerDriveOpen(false);
+              if (window.location.hash === '#owner-drive') {
+                window.history.replaceState(null, '', window.location.pathname);
+              } else if (new URLSearchParams(window.location.search).get('owner') === 'drive') {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('owner');
+                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+              }
+            }}
+          />
+        )}
       </div>
     </MotionConfig>
   );
