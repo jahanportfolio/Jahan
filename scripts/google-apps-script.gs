@@ -22,6 +22,9 @@ function getOrCreateMjaSheet() {
   if (!ss) {
     var files = DriveApp.getFilesByName('Untitled spreadsheet');
     if (!files.hasNext()) {
+      files = DriveApp.getFilesByName('Untitled');
+    }
+    if (!files.hasNext()) {
       files = DriveApp.getFilesByName('MJA — Client Inquiries & Leads');
     }
     ss = files.hasNext()

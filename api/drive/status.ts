@@ -15,6 +15,7 @@ interface ApiRes {
 
 const SPREADSHEET_TITLE = 'MJA — Client Inquiries & Leads';
 const ALT_SPREADSHEET_TITLE = 'Untitled spreadsheet';
+const ALT_SPREADSHEET_TITLE_SHORT = 'Untitled';
 
 function readTmpInquiries() {
   try {
@@ -70,7 +71,7 @@ export default async function handler(req: ApiReq, res: ApiRes) {
       });
     }
 
-    const query = `(name = '${SPREADSHEET_TITLE.replace(/'/g, "\\'")}' or name = '${ALT_SPREADSHEET_TITLE}') and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`;
+    const query = `(name = '${SPREADSHEET_TITLE.replace(/'/g, "\\'")}' or name = '${ALT_SPREADSHEET_TITLE}' or name = '${ALT_SPREADSHEET_TITLE_SHORT}') and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`;
     const driveRes = await fetch(
       `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
         query
@@ -89,6 +90,7 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     const file =
       files.find((f) => f.name === SPREADSHEET_TITLE) ||
       files.find((f) => f.name === ALT_SPREADSHEET_TITLE) ||
+      files.find((f) => f.name === ALT_SPREADSHEET_TITLE_SHORT) ||
       files[0];
     const inquiries = readTmpInquiries();
 

@@ -16,6 +16,7 @@ export interface DriveSheetFile {
 
 export const SPREADSHEET_TITLE = 'MJA — Client Inquiries & Leads';
 export const ALT_SPREADSHEET_TITLE = 'Untitled spreadsheet';
+export const ALT_SPREADSHEET_TITLE_SHORT = 'Untitled';
 
 function getOwnerEmail(): string {
   return (process.env.PORTFOLIO_OWNER_EMAIL || 'jahanportfolio@gmail.com').trim().toLowerCase();
@@ -97,7 +98,7 @@ export async function verifyOwnerAccessToken(
 }
 
 export async function findDriveSpreadsheet(token: string): Promise<DriveSheetFile | null> {
-  const query = `(name = '${SPREADSHEET_TITLE.replace(/'/g, "\\'")}' or name = '${ALT_SPREADSHEET_TITLE}') and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`;
+  const query = `(name = '${SPREADSHEET_TITLE.replace(/'/g, "\\'")}' or name = '${ALT_SPREADSHEET_TITLE}' or name = '${ALT_SPREADSHEET_TITLE_SHORT}') and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`;
   const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
     query
   )}&fields=files(id,name,webViewLink,modifiedTime)&orderBy=modifiedTime desc&pageSize=10`;
@@ -121,6 +122,7 @@ export async function findDriveSpreadsheet(token: string): Promise<DriveSheetFil
   const preferred =
     files.find((f) => f.name === SPREADSHEET_TITLE) ||
     files.find((f) => f.name === ALT_SPREADSHEET_TITLE) ||
+    files.find((f) => f.name === ALT_SPREADSHEET_TITLE_SHORT) ||
     files[0];
 
   return {
